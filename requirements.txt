@@ -1,0 +1,4 @@
+PyYAML>=6.0
+pyzipper>=0.3.6
+requests>=2.31.0
+pygame>=2.5.0
