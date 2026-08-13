@@ -30,6 +30,24 @@ def archive_path_for(folder: str | Path) -> Path:
     return folder.parent / (folder.name + VAULT_SUFFIX)
 
 
+def resolve_archive_and_folder(path: str | Path) -> tuple[Path, Path]:
+    """Accepts either a plaintext folder path or a .vault archive path and
+    returns (archive_path, folder_path) either way.
+
+    This lets callers - like a double-click file association - hand over
+    whichever path the user actually has (the .vault file) without
+    needing to know the original folder name separately.
+    """
+    path = Path(path).expanduser().resolve()
+    if path.suffix == VAULT_SUFFIX:
+        archive_path = path
+        folder_path = path.with_suffix("")
+    else:
+        folder_path = path
+        archive_path = archive_path_for(folder_path)
+    return archive_path, folder_path
+
+
 def lock_folder(folder: str | Path, password: str) -> Path:
     """Encrypts `folder` into `<folder>.vault` (AES-256) and removes the
     plaintext folder afterwards. Returns the path to the created archive."""
