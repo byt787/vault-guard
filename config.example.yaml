@@ -1,0 +1,12 @@
+﻿# Copy this file to config.yaml and adjust it as needed.
+# Alternatively, place it at ~/.config/vault-guard/config.yaml
+
+# Discord webhook URL. On a wrong password (past max_attempts), the
+# still-encrypted vault archive is uploaded here BEFORE being deleted -
+# so it stays confidential (still AES-encrypted) but out of reach locally.
+# Create one: Discord server -> Server Settings -> Integrations -> Webhooks
+discord_webhook: ""
+
+# How many wrong password attempts are allowed (within a single `open`
+# session) before the vault is uploaded and permanently destroyed.
+max_attempts: 1

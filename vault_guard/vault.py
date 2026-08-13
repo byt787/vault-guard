@@ -1,4 +1,4 @@
-"""Password-protected vault: AES-256 encrypts a folder into a single
+﻿"""Password-protected vault: AES-256 encrypts a folder into a single
 archive file (<folder>.vault) and removes the plaintext folder.
 
 The archive is only ever decrypted in memory when the correct password
@@ -98,6 +98,10 @@ def try_unlock(archive_path: str | Path, password: str, extract_to: str | Path) 
         extract_to.mkdir(parents=True, exist_ok=True)
         zf.extractall(path=extract_to)
 
+    # The archive is now redundant - the plaintext folder is what's
+    # authoritative going forward. Removing it here means re-locking the
+    # same folder later won't collide with a leftover .vault file.
+    archive_path.unlink()
     return True
 
 

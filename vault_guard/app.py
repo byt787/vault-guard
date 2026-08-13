@@ -41,16 +41,17 @@ CLOSE_HOVER_COLOR = (200, 60, 60)
 MARGIN = 24
 
 SELECT_BTN = pygame.Rect(MARGIN, 78, WINDOW_W - 2 * MARGIN, 38)
-FIELD_RECT = pygame.Rect(MARGIN, 168, WINDOW_W - 2 * MARGIN, 40)
-LOCK_BTN = pygame.Rect(MARGIN, 228, (WINDOW_W - 2 * MARGIN - 12) // 2, 44)
-UNLOCK_BTN = pygame.Rect(LOCK_BTN.right + 12, 228, LOCK_BTN.width, 44)
+VAULT_LINK_RECT = pygame.Rect(MARGIN, 122, WINDOW_W - 2 * MARGIN, 18)
+FIELD_RECT = pygame.Rect(MARGIN, 156, WINDOW_W - 2 * MARGIN, 40)
+LOCK_BTN = pygame.Rect(MARGIN, 214, (WINDOW_W - 2 * MARGIN - 12) // 2, 44)
+UNLOCK_BTN = pygame.Rect(LOCK_BTN.right + 12, 214, LOCK_BTN.width, 44)
 
 CLOSE_RADIUS = 8
 CLOSE_CENTER = (WINDOW_W - 16, 16)
 
 LOG_TOP = 292
 LOG_LINE_H = 18
-MAX_LOG_LINES = 7
+MAX_LOG_LINES = 6
 
 
 class State:
@@ -126,6 +127,36 @@ class App:
         else:
             self.set_status("That folder doesn't exist (anymore).", DANGER_COLOR)
 
+        self.password = ""
+        self.attempts_used = 0
+
+    def pick_vault_file(self) -> None:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        chosen = filedialog.askopenfilename(
+            title="Select a .vault file to unlock",
+            filetypes=[("Vault files", "*.vault"), ("All files", "*.*")],
+        )
+        root.destroy()
+
+        if not chosen:
+            return
+
+        selected = Path(chosen)
+        if not selected.is_file():
+            self.set_status("That file doesn't exist (anymore).", DANGER_COLOR)
+            return
+
+        archive_path, folder_path = vault.resolve_archive_and_folder(selected)
+        self.folder_path = folder_path
+        self.archive_path = archive_path
+        self.state = State.LOCKED
+        self.log(f"Selected (locked): {archive_path}")
+        self.set_status("Vault found - enter password to unlock.", MUTED_COLOR)
         self.password = ""
         self.attempts_used = 0
 
@@ -246,6 +277,16 @@ def _draw_button(surface, rect, label, font, enabled, hovered, color_override=No
     surface.blit(label_surf, label_surf.get_rect(center=rect.center))
 
 
+def _draw_link(surface, rect, text, font, hovered):
+    color = TEXT_COLOR if hovered else MUTED_COLOR
+    text_surf = font.render(text, True, color)
+    text_rect = text_surf.get_rect(center=rect.center)
+    surface.blit(text_surf, text_rect)
+    if hovered:
+        underline_y = text_rect.bottom + 1
+        pygame.draw.line(surface, color, (text_rect.left, underline_y), (text_rect.right, underline_y), 1)
+
+
 def _truncate(text: str, font, max_width: int) -> str:
     if font.size(text)[0] <= max_width:
         return text
@@ -305,6 +346,8 @@ def run() -> None:
                     running = False
                 elif SELECT_BTN.collidepoint(event.pos):
                     app.pick_folder()
+                elif VAULT_LINK_RECT.collidepoint(event.pos):
+                    app.pick_vault_file()
                 elif LOCK_BTN.collidepoint(event.pos) and app.state in (State.UNLOCKED, State.CONFIRM_LOCK):
                     app.submit()
                 elif UNLOCK_BTN.collidepoint(event.pos) and app.state == State.LOCKED:
@@ -337,6 +380,9 @@ def run() -> None:
 
         select_hovered = SELECT_BTN.collidepoint(mouse_pos)
         _draw_button(screen, SELECT_BTN, "Select Folder", btn_font, True, select_hovered)
+
+        link_hovered = VAULT_LINK_RECT.collidepoint(mouse_pos)
+        _draw_link(screen, VAULT_LINK_RECT, "...or select a .vault file directly", label_font, link_hovered)
 
         pygame.draw.rect(screen, FIELD_COLOR, FIELD_RECT, border_radius=6)
         field_border = BORDER_FOCUS if app.state in (State.UNLOCKED, State.LOCKED, State.CONFIRM_LOCK) else BORDER_COLOR

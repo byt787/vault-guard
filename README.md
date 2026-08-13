@@ -90,7 +90,7 @@ pip install -r requirements.txt
 python -m vault_guard.app
 ```
 
-1. Click **Select Folder** and pick the folder you want to protect.
+1. Click **Select Folder** and pick the folder you want to protect. (Already have an orphaned `.vault` file lying around? Click **"...or select a .vault file directly"** below the button instead.)
 2. Type a password and click **Lock** — you'll be asked to retype it to confirm. The folder gets AES-256 encrypted into `<folder>.vault` and the plaintext folder is deleted.
 3. Later, select the same location again, type the password, and click **Unlock** — the folder is restored and opened in your file browser.
 
